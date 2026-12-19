@@ -33,7 +33,7 @@ Claude Code、Codex 这类工具每做完一段活，自己把「做了什么、
    ```
    ollama pull bge-m3
    ```
-   不装的话删掉 `config.yaml` 里的 `vector` 段，只用关键词检索
+   不装也能用：写入和关键词检索照常，只是「换个说法」找不到。之后再装上，后台会自动给已有记录补建语义索引，`config.yaml` 不用改
 5. 启动：双击 `start-chatkb.bat` 打开桌面窗口；或命令行
    ```
    python -m uvicorn server.main:app --host 127.0.0.1 --port 8765
@@ -55,16 +55,30 @@ python <ChatKB 目录>/save_session.py --project <当前项目文件夹名> --ti
 --type 可选 session、decision、milestone、postmortem。
 ```
 
-**取**：在 `~/.claude/settings.json` 里登记两个 hook（路径换成你的）：
+**取**：在 `~/.claude/settings.json` 里登记两个 hook（把 `C:\\path\\to\\chatkb` 换成你的目录）。`PYTHONUTF8=1` 不能省，否则 Windows 上中文输出会乱码：
 
 ```json
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "python C:/path/to/chatkb/hooks/chatkb-session-context.py" }] }
+      {
+        "hooks": [{
+          "type": "command",
+          "shell": "powershell",
+          "command": "$env:PYTHONUTF8 = '1'; python \"C:\\path\\to\\chatkb\\hooks\\chatkb-session-context.py\"",
+          "timeout": 10
+        }]
+      }
     ],
     "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "python C:/path/to/chatkb/hooks/chatkb-recall-hook.py" }] }
+      {
+        "hooks": [{
+          "type": "command",
+          "shell": "powershell",
+          "command": "$env:PYTHONUTF8 = '1'; python \"C:\\path\\to\\chatkb\\hooks\\chatkb-recall-hook.py\"",
+          "timeout": 8
+        }]
+      }
     ]
   }
 }
