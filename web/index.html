@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatKB · 个人知识库</title>
+    <link rel="icon" href="/static/mark.svg">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("chatkb.theme") || "light"; } catch {}</script>
+    <link rel="stylesheet" href="/static/style.css?v=20">
+    <script defer src="/static/vendor/marked.min.js"></script>
+    <script defer src="/static/vendor/purify.min.js"></script>
+    <script defer src="/static/app.js?v=20"></script>
+    <script defer src="/static/workspace.js?v=20"></script>
+</head>
+<body>
+    <div id="app">
+        <aside id="navigation" aria-label="工作区导航">
+            <div class="brand"><img src="/static/mark.svg" alt="">ChatKB</div>
+            <button id="new-chat-btn"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#plus"/></svg> 新建对话</button>
+            <nav>
+                <button data-open="search"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#search"/></svg> 搜索知识<kbd>Ctrl K</kbd></button>
+                <button id="browser-btn" data-open="timeline"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#library-big"/></svg> 知识浏览器</button>
+                <button data-open="wiki"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#book-open"/></svg> Wiki 文库</button>
+                <button id="stats-btn"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#chart-column"/></svg> 知识概览</button>
+            </nav>
+            <button data-open="history" class="history-heading">最近对话 <svg class="ico" aria-hidden="true"><use href="/static/icons.svg#chevron-right"/></svg></button>
+            <div id="recent-chats"></div>
+            <div class="rail-bottom">
+                <button id="settings-btn"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#settings-2"/></svg> 模型设置</button>
+                <div id="wiki-status-bar">
+                    <span class="status-dot"></span><span id="wiki-status-text">Wiki 加载中…</span>
+                    <button id="health-check-btn" title="Wiki 健康检查" aria-label="Wiki 健康检查"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#activity"/></svg></button>
+                </div>
+            </div>
+        </aside>
+        <button id="nav-cover" aria-label="收起导航"></button>
+        <div id="main-area">
+            <main id="chat-panel" class="home">
+                <header>
+                    <button class="icon-btn" id="nav-toggle" title="切换侧栏" aria-label="切换侧栏"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#panel-left"/></svg></button>
+                    <span id="page-title">工作台</span>
+                    <button id="model-btn" title="切换模型"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#sparkles"/></svg> <span>模型设置</span> <svg class="ico" aria-hidden="true"><use href="/static/icons.svg#chevron-down"/></svg></button>
+                    <button class="icon-btn" id="theme-btn" title="切换深色模式" aria-label="切换深色模式"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#moon"/></svg> <svg class="ico" aria-hidden="true"><use href="/static/icons.svg#sun"/></svg></button>
+                </header>
+                <div class="workspace">
+                    <section id="welcome">
+                        <svg id="ribbon" aria-hidden="true" viewBox="0 0 540 240" preserveAspectRatio="none"></svg>
+                        <div class="content">
+                            <h1><span id="greeting">你好</span>，今天想探索什么？</h1>
+                            <div class="metrics">
+                                <button data-open="timeline"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#layers-3"/></svg> <span id="entry-count">—</span> 条记录</button>
+                                <button data-open="tags"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#tags"/></svg> <span id="tag-count">—</span> 个标签</button>
+                                <button data-open="wiki"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#book-open"/></svg> <span id="wiki-count">—</span> 篇 Wiki</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div id="chat-area">
+                        <div id="messages" class="content"></div>
+                    </div>
+                    <div id="input-area" class="content">
+                        <div id="composer">
+                            <textarea id="input" aria-label="对话内容" placeholder="记录想法、搜索知识，或问我任何问题…" rows="1"></textarea>
+                            <div id="toolbar">
+                                <button id="import-btn" class="icon-btn" aria-label="导入文件" title="导入文件"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#paperclip"/></svg></button>
+                                <div id="category-bar" aria-label="分类">
+                                    <button class="category-tag active" data-category="daily" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#coffee"/></svg> 日常</button>
+                                    <button class="category-tag" data-category="code" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#code-xml"/></svg> 代码</button>
+                                    <button class="category-tag" data-category="training" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#graduation-cap"/></svg> 培训</button>
+                                </div>
+                                <small>Shift + Enter 换行</small>
+                                <button id="send-btn" title="发送 (Enter)" aria-label="发送"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#arrow-up"/></svg></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="suggestions" class="content">
+                        <button data-prompt="帮我记录一个想法："><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#lightbulb"/></svg> 记录灵感</button>
+                        <button data-prompt="回顾过去一周的知识记录，按项目归纳进展和关键决定。"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#calendar-days"/></svg> 回顾本周</button>
+                        <button data-prompt="从近期的项目记录中整理未完成的待办，按项目分组，排除已收尾的事项。"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#list-checks"/></svg> 梳理待办</button>
+                        <button data-prompt="请根据知识库里的相关记录，帮我生成一份文档，主题是："><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#file-text"/></svg> 生成文档</button>
+                    </div>
+                    <section id="recent" class="content">
+                        <div class="section-heading">
+                            <h2><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#clock-3"/></svg> 最近记录</h2>
+                            <button data-open="timeline">查看全部 <svg class="ico" aria-hidden="true"><use href="/static/icons.svg#arrow-right"/></svg></button>
+                        </div>
+                        <div id="recent-entries">正在读取记录…</div>
+                    </section>
+                </div>
+            </main>
+            <div id="drawer-cover"></div>
+            <!-- 知识浏览器侧栏 -->
+            <div id="sidebar" class="hidden" role="dialog" aria-label="知识浏览器" aria-modal="true">
+                <div class="sidebar-header">
+                    <h2>知识浏览器</h2>
+                    <button id="sidebar-close" class="close-btn" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+                </div>
+                <div class="sidebar-tabs">
+                    <button class="tab-btn active" data-tab="timeline">时间线</button>
+                    <button class="tab-btn" data-tab="tags">标签</button>
+                    <button class="tab-btn" data-tab="search">搜索</button>
+                    <button class="tab-btn" data-tab="history">对话</button>
+                    <button class="tab-btn" data-tab="wiki">Wiki</button>
+                </div>
+                <div id="tab-timeline" class="tab-content active">
+                    <div id="timeline-list" class="entry-list">加载中...</div>
+                </div>
+                <div id="tab-search" class="tab-content">
+                    <input id="search-input" aria-label="搜索知识库" type="text" placeholder="搜索知识库..." autocomplete="off">
+                    <div id="search-results" class="entry-list">
+                        <div class="empty-hint">输入关键词搜索知识库</div>
+                    </div>
+                </div>
+                <div id="tab-history" class="tab-content">
+                    <div id="history-list" class="entry-list">加载中...</div>
+                </div>
+                <div id="tab-tags" class="tab-content">
+                    <input id="tag-filter" placeholder="筛选标签…" aria-label="筛选标签"><div id="tag-cloud">加载中...</div>
+                    <div id="tag-entries" class="entry-list"></div>
+                </div>
+                <div id="tab-wiki" class="tab-content">
+                    <input id="wiki-filter" placeholder="筛选 Wiki 页面…" aria-label="筛选 Wiki 页面">
+                    <div id="wiki-tree" class="entry-list">加载中...</div>
+                    <div id="wiki-page-view" class="wiki-page-view hidden">
+                        <button id="wiki-back-btn" class="wiki-back-btn"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#arrow-left"/></svg> 返回目录</button>
+                        <div id="wiki-page-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 统计弹窗 -->
+        <div id="stats-modal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>知识概览</h2>
+                    <button class="close-btn" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+                </div>
+                <div id="stats-body">加载中...</div>
+            </div>
+        </div>
+
+        <!-- 条目详情弹窗 -->
+        <div id="entry-modal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-content modal-wide">
+                <div class="modal-header">
+                    <h2>条目详情</h2>
+                    <button class="close-btn" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+                </div>
+                <div id="entry-body">加载中...</div>
+            </div>
+        </div>
+
+        <!-- 模型设置弹窗 -->
+        <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>模型设置</h2>
+                    <button class="close-btn" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+                </div>
+                <div id="settings-body">
+                    <div class="settings-group">
+                        <label class="settings-label" for="provider-select">AI 提供商</label>
+                        <select id="provider-select" class="settings-select"></select>
+                        <div id="api-key-status" class="settings-hint"></div>
+                    </div>
+                    <div id="api-key-group" class="settings-group hidden">
+                        <label class="settings-label" for="api-key-input" id="api-key-label">API Key</label>
+                        <div class="api-key-input-wrap">
+                            <input type="password" id="api-key-input" class="settings-input" placeholder="sk-..." autocomplete="off">
+                            <button id="api-key-toggle" class="api-key-eye" type="button" title="显示/隐藏"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#eye"/></svg></button>
+                        </div>
+                    </div>
+                    <div class="settings-group">
+                        <label class="settings-label" for="model-select">模型</label>
+                        <select id="model-select" class="settings-select"></select>
+                    </div>
+                    <div class="settings-actions">
+                        <button id="settings-save-btn" class="settings-save">保存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导入文件弹窗 -->
+        <div id="import-modal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>导入文件</h2>
+                    <button class="close-btn" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+                </div>
+                <div id="import-body">
+                    <div id="drop-zone" role="button" tabindex="0"><svg class="ico" aria-hidden="true"><use href="/static/icons.svg#file-up"/></svg>
+                        <div class="drop-zone-text">
+                            拖拽文件到此处，或点击选择文件<br>
+                            <small>支持 PDF、Markdown、文本文件</small>
+                        </div>
+                        <input type="file" id="file-input" accept=".pdf,.md,.markdown,.txt,.text" hidden>
+                    </div>
+                    <div id="import-status" class="hidden"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

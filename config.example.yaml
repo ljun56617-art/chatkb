@@ -1,0 +1,69 @@
+ai:
+  provider: deepseek
+  model: deepseek-flash      # deepseek-chat 官方 2026-07-24 已废弃
+llm:
+  local_model: qwen3:8b      # 仅 ai.provider=ollama 时用
+  local_base_url: http://127.0.0.1:11434
+  cloud_model: claude-sonnet-4-6
+  compile_trigger: auto
+  compile_backend: deepseek  # deepseek=DeepSeek JSON 模式（默认）；cloud=Claude API
+  compile_model: deepseek-flash   # 质量优先时改 deepseek-v4-pro
+  compile_max_tokens: 8192
+providers:
+  anthropic:
+    api_key_env: ANTHROPIC_API_KEY
+    models:
+    - claude-sonnet-4-5
+    - claude-haiku-4-5
+  openai:
+    api_key_env: OPENAI_API_KEY
+    base_url: https://api.openai.com/v1
+    models:
+    - gpt-4o
+    - gpt-4o-mini
+    - gpt-4.1
+  deepseek:
+    api_key_env: DEEPSEEK_API_KEY
+    base_url: https://api.deepseek.com
+    extra_body:
+      thinking:
+        type: disabled     # 思考模式默认开；开着时带工具调用要回传 reasoning_content，否则 400
+    models:
+    - deepseek-flash
+    - deepseek-v4-pro
+  qwen:
+    api_key_env: QWEN_API_KEY
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    models:
+    - qwen-plus
+    - qwen-turbo
+    - qwen-max
+  zhipu:
+    api_key_env: ZHIPU_API_KEY
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    models:
+    - glm-4-flash
+    - glm-4-plus
+  kimi:
+    api_key_env: KIMI_API_KEY
+    base_url: https://api.moonshot.cn/v1
+    models:
+    - moonshot-v1-8k
+    - moonshot-v1-32k
+  ollama:
+    base_url: http://127.0.0.1:11434
+    models:
+    - gemma4:latest
+    - qwen3:8b
+    - qwen3-vl:8b
+vector:
+  provider: ollama      # ollama = 走本机 Ollama 嵌入；删掉本段则用 chromadb 默认 MiniLM（英文模型，中文无效）
+  model: bge-m3
+  base_url: http://127.0.0.1:11434
+storage:
+  db_path: data/chatkb.db
+  vector_dir: data/vectors
+  backup_dir: data/backups
+server:
+  host: 127.0.0.1
+  port: 8765
