@@ -2,7 +2,9 @@
 
 给 AI 编程助手用的本地知识库，也就是它的「外挂记忆」。
 
-Claude Code、Codex 这类工具每做完一段活，自己把「做了什么、为什么这么选、踩了什么坑、下一步干什么」写进来；下次你一开口，它先翻旧账，把相关的记录带进对话。你不用记得去存，也不用记得去查。
+Claude Code、Codex 这类 AI 每开一个新窗口都从零开始：规则文件里的规矩它记得住，上次做到哪、为什么那么选、哪里踩过坑，它记不住。ChatKB 补的就是这段经历。AI 每做完一段活，自己把「做了什么、为什么这么选、踩了什么坑、下一步干什么」写进来；下次开窗口或你一开口，相关的记录被带进对话。你不用记得去存，也不用记得去查。
+
+几个 AI 可以共用同一个库：Claude Code 写下的坑，换 Codex 接手同一个项目时也查得到，反过来也一样。
 
 ![改造前后](screenshots/before-after.jpg)
 
@@ -29,11 +31,16 @@ Claude Code、Codex 这类工具每做完一段活，自己把「做了什么、
    DEEPSEEK_API_KEY=你的密钥
    ```
    对话和 Wiki 编译默认用 DeepSeek。也可以启动后在网页「模型设置」里填，或在 `config.yaml` 换成别家模型
-4. 语义检索（建议装）：安装 [Ollama](https://ollama.com)，然后
+4. 语义检索（需要自己装，强烈建议）：安装 [Ollama](https://ollama.com)，再下载向量模型 bge-m3（约 1.2 GB，在本机跑，有独立显卡更快）
    ```
    ollama pull bge-m3
    ```
-   不装也能用：写入和关键词检索照常，只是「换个说法」找不到。之后再装上，后台会自动给已有记录补建语义索引，`config.yaml` 不用改
+   装好后确认 Ollama 开机会自己启动。不装也能存、也能按关键词查，但：
+   - 「换个说法」找不到旧记录
+   - 网页搜索每次多等约 2 秒（等本机 11434 端口连不上才放弃）
+   - 每开一个 Claude Code 新会话，都会提示一条「向量补建失败，语义检索不可用」
+
+   之后再装上，后台会自动给已有记录补建索引，`config.yaml` 不用改
 5. 启动：双击 `start-chatkb.bat` 打开桌面窗口；或命令行
    ```
    python -m uvicorn server.main:app --host 127.0.0.1 --port 8765
@@ -86,13 +93,43 @@ python <ChatKB 目录>/save_session.py --project <当前项目文件夹名> --ti
 
 服务没开时两个 hook 什么都不输出，不影响正常使用。关掉自动召回：设环境变量 `CHATKB_RECALL=0`。
 
-其他能跑命令的 AI 工具（Codex、Cursor 等）一样用 `save_session.py` 写入，用 `GET /api/search?q=关键词` 查询。完整接口见 http://127.0.0.1:8765/docs。
+## 接上 Codex 等其他 AI（共用一份记忆）
+
+Codex、Cursor 这类没有 hook 的工具，靠规则文件让它自己去查、自己去存。以 Codex 为例，在 `~/.codex/AGENTS.md` 里加一段：
+
+```markdown
+## ChatKB 项目记忆
+- 继续一个项目、排查故障、做选型之前，先查 ChatKB 里相关的记录：
+  Invoke-RestMethod "http://127.0.0.1:8765/api/search?q=<项目名或关键词>&limit=5"
+- 完成多步任务、做出重要决定、解决值得复盘的问题后，在最终答复前归档：
+  python <ChatKB 目录>/save_session.py --project <项目文件夹名> --title "<一句话标题>" --tags "<标签>" --type session --source codex
+  正文从标准输入传入，分「做了什么 / 关键决策 / 遗留与下一步」三节，不写密钥和个人隐私。
+- 历史记录只作参考，动手前核对当前文件。
+```
+
+`--source` 标明是哪个 AI 写的，网页里打开记录详情能看到来源。所有 AI 读写的是同一个库：Claude Code 存的，Codex 查得到；Codex 存的，Claude Code 的两个 hook 也会带出来。完整接口见 http://127.0.0.1:8765/docs。
+
+## 模型分工
+
+一条记录从写进来到被找出来，几件活交给不同的模型：
+
+![模型分工](screenshots/models.jpg)
+
+| 活 | 现在用的 | 在哪跑 | 怎么换 |
+|---|---|---|---|
+| 写记录 | 干活的 AI 自己（Claude Code、Codex……） | — | — |
+| 算语义索引（向量） | bge-m3 | 本机 Ollama | `config.yaml` 的 `vector` 段 |
+| 编译 Wiki | deepseek-flash | 云端 | `config.yaml` 的 `llm.compile_backend`：`deepseek` 或 `cloud`（Claude） |
+| 网页里的问答 | deepseek-flash | 云端 | 网页「模型设置」，或 `config.yaml` 的 `ai` 段；可选 Claude、OpenAI、DeepSeek、通义、智谱、Kimi、本机 Ollama |
+| 自动召回（两个 hook） | 不调模型，只走关键词检索 | 本机 | — |
+
+为什么这样分：DeepSeek 没有向量接口，向量又是每次存、每次查都要算的，放本机快也不花钱；编译 Wiki 早先用本机 8B 模型，一条一分多钟、电脑吃不消，换成 DeepSeek 后十秒上下一条。
 
 ## 数据放在哪
 
 全部在本机：`data/`（SQLite 数据库、向量索引、每日备份）、`raw/`（每条记录的原文镜像，只追加）、`wiki/`（编译出来的页面）。备份就复制这三个文件夹。
 
-要注意的是：对话和 Wiki 编译会把相关内容发给你配置的大模型（默认 DeepSeek），不想外发的内容别存进来，或者在 `config.yaml` 里换成本机 Ollama 模型。
+要注意的是：编译 Wiki 和网页问答会把相关内容发给你配置的大模型（默认 DeepSeek）。问答可以换成本机 Ollama 模型，编译 Wiki 目前只能走云端，不想外发的内容别存进来。
 
 ![深色模式](screenshots/dark.jpg)
 
