@@ -138,3 +138,7 @@ Codex、Cursor 这类没有 hook 的工具，靠规则文件让它自己去查�
 ```
 python -m pytest tests
 ```
+
+## 许可
+
+[MIT](LICENSE)：可以自由使用、修改、再发布，保留原作者署名即可。
